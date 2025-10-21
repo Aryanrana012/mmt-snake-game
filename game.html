@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MMT Snake: Momentum of Finance 💠</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        #gameContainer {
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 100px 20px 20px;
+        }
+
+        #gameCanvas {
+            border: 3px solid rgba(100, 200, 255, 0.5);
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(100, 200, 255, 0.6), inset 0 0 60px rgba(100, 200, 255, 0.1);
+            background: radial-gradient(circle at center, rgba(30, 60, 120, 0.3) 0%, rgba(10, 30, 80, 0.4) 100%);
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 14, 39, 0.95);
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #64C8FF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5)); }
+            50% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.8)); }
+        }
+
+        .subtitle {
+            color: #64C8FF;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.5);
+        }
+
+        .tooltip {
+            color: #aaa;
+            font-size: 14px;
+            font-style: italic;
+            margin-bottom: 40px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #0a0e27;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            margin: 5px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+        }
+
+        .share-btn {
+            background: linear-gradient(135deg, #1DA1F2 0%, #0d8bd9 100%);
+            color: white;
+            font-size: 16px;
+            padding: 12px 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .share-btn:hover {
+            background: linear-gradient(135deg, #2db0ff 0%, #1DA1F2 100%);
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+            color: white;
+            font-size: 16px;
+            z-index: 5;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+            background: rgba(10, 14, 39, 0.8);
+            padding: 12px 25px;
+            border-radius: 25px;
+            border: 2px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gold { color: #FFD700; }
+        .blue { color: #64C8FF; }
+
+        .hidden { display: none !important; }
+
+        #finalScore {
+            font-size: 36px;
+            color: #FFD700;
+            margin: 20px 0;
+        }
+
+        .instructions {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        .credits {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #64C8FF;
+            font-size: 14px;
+            z-index: 5;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.5);
+            text-align: right;
+            background: rgba(10, 14, 39, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .mention {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .logo { font-size: 32px; }
+            .subtitle { font-size: 16px; }
+            #hud { 
+                font-size: 14px;
+                gap: 15px;
+                padding: 10px 15px;
+                flex-wrap: wrap;
+            }
+            #gameContainer {
+                padding: 80px 10px 10px;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+        
+        <div class="credits">
+            Made by <span class="mention">@aryan85733</span>
+        </div>
+
+        <div id="startScreen">
+            <div class="logo">MMT Snake 💠</div>
+            <div class="subtitle">Grow the @MMTFinance Ecosystem</div>
+            <div class="tooltip">"Stay in motion. Stay in control."</div>
+            <button onclick="startGame()">START GAME</button>
+            <div class="instructions">Use Arrow Keys to Play</div>
+            <div class="footer">@MMTFinance x @Sui Ecosystem</div>
+        </div>
+
+        <div id="gameOverScreen" class="hidden">
+            <div class="logo">Game Over</div>
+            <div id="finalScore"></div>
+            <div class="button-group">
+                <button onclick="restartGame()">RESTART</button>
+                <button class="share-btn" onclick="shareOnX()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    Share on X
+                </button>
+            </div>
+            <div class="footer">@MMTFinance x @Sui Ecosystem</div>
+        </div>
+
+        <div id="hud" class="hidden">
+            <div class="hud-item">
+                <span class="gold">Score:</span>
+                <span id="score" class="gold">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="blue">Sui:</span>
+                <span id="crystals" class="blue">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="gold">Length:</span>
+                <span id="length" class="gold">3</span>
+            </div>
+            <div class="hud-item">
+                <span>Speed:</span>
+                <span id="speed">Normal</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const bgCanvas = document.getElementById('bgCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+
+        // Resize canvases
+        function resizeCanvas() {
+            const maxSize = Math.min(window.innerWidth - 40, window.innerHeight - 140, 600);
+            canvas.width = maxSize;
+            canvas.height = maxSize;
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game constants
+        const GRID_SIZE = 20;
+        let gridWidth, gridHeight;
+
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let crystals = 0;
+        let baseSpeed = 160;
+        let speed = baseSpeed;
+        let lastTime = 0;
+        let particles = [];
+        let stars = [];
+
+        // Snake
+        let snake = [];
+        let direction = { x: 1, y: 0 };
+        let nextDirection = { x: 1, y: 0 };
+
+        // Food
+        let suiToken = { x: 0, y: 0 };
+
+        // Share on X (Twitter)
+        function shareOnX() {
+            const text = `🐍 I just scored ${score} points in MMT Snake! 💠\n\nLength: ${snake.length} | Sui Tokens: ${crystals}\n\nCan you beat my score?\n\n@MMTFinance x @SuiNetwork\n\n#MMTSnake #SuiNetwork #Web3Gaming`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        // Initialize space background with stars
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 200; i++) {
+                stars.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    size: Math.random() * 2,
+                    brightness: Math.random(),
+                    twinkleSpeed: Math.random() * 0.02 + 0.01
+                });
+            }
+        }
+
+        // Animate space background
+        function animateBackground() {
+            const gradient = bgCtx.createRadialGradient(
+                bgCanvas.width / 2, bgCanvas.height / 2, 0,
+                bgCanvas.width / 2, bgCanvas.height / 2, bgCanvas.width
+            );
+            gradient.addColorStop(0, '#0a0e27');
+            gradient.addColorStop(0.5, '#1a1f3a');
+            gradient.addColorStop(1, '#0a0e27');
+            bgCtx.fillStyle = gradient;
+            bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            // Draw twinkling stars
+            stars.forEach(star => {
+                star.brightness += star.twinkleSpeed;
+                if (star.brightness > 1 || star.brightness < 0) {
+                    star.twinkleSpeed *= -1;
+                }
+
+                const alpha = Math.abs(Math.sin(star.brightness));
+                bgCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                bgCtx.beginPath();
+                bgCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                bgCtx.fill();
+
+                if (alpha > 0.7) {
+                    bgCtx.fillStyle = `rgba(100, 200, 255, ${(alpha - 0.7) * 0.3})`;
+                    bgCtx.beginPath();
+                    bgCtx.arc(star.x, star.y, star.size * 2, 0, Math.PI * 2);
+                    bgCtx.fill();
+                }
+            });
+
+            // Draw planet glow at bottom
+            const earthGradient = bgCtx.createRadialGradient(
+                bgCanvas.width / 2, bgCanvas.height + 200, 0,
+                bgCanvas.width / 2, bgCanvas.height + 200, 600
+            );
+            earthGradient.addColorStop(0, 'rgba(100, 200, 255, 0.3)');
+            earthGradient.addColorStop(0.5, 'rgba(100, 200, 255, 0.1)');
+            earthGradient.addColorStop(1, 'rgba(100, 200, 255, 0)');
+            bgCtx.fillStyle = earthGradient;
+            bgCtx.fillRect(0, bgCanvas.height - 300, bgCanvas.width, 300);
+
+            requestAnimationFrame(animateBackground);
+        }
+
+        // Load MMT logo image
+        const mmtLogo = new Image();
+        mmtLogo.src = 'data:image/svg+xml;base64,' + btoa(`
+            <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+                        <stop offset="50%" style="stop-color:#FFA500;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#64C8FF;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <path d="M 50 15 L 70 30 L 70 50 L 50 65 L 30 50 L 30 30 Z" 
+                      fill="url(#grad)" stroke="white" stroke-width="2"/>
+                <rect x="40" y="35" width="5" height="20" fill="white"/>
+                <rect x="55" y="35" width="5" height="20" fill="white"/>
+                <rect x="45" y="40" width="10" height="3" fill="white"/>
+            </svg>
+        `);
+
+        // Draw MMT logo for snake head
+        function drawMMTSnakeHead(x, y, size, direction) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            let angle = 0;
+            if (direction.x === 1) angle = 0;
+            else if (direction.x === -1) angle = Math.PI;
+            else if (direction.y === 1) angle = Math.PI / 2;
+            else if (direction.y === -1) angle = -Math.PI / 2;
+            ctx.rotate(angle);
+
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#FFD700';
+            
+            ctx.drawImage(mmtLogo, -size/2, -size/2, size, size);
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        // Draw Sui-styled water droplet token
+        function drawSuiToken(x, y, size) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            // Outer glow
+            const outerGlow = ctx.createRadialGradient(0, 0, size * 0.5, 0, 0, size * 2);
+            outerGlow.addColorStop(0, 'rgba(100, 200, 255, 0.4)');
+            outerGlow.addColorStop(1, 'rgba(100, 200, 255, 0)');
+            ctx.fillStyle = outerGlow;
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main droplet body with gradient
+            const gradient = ctx.createLinearGradient(-size, -size, size, size);
+            gradient.addColorStop(0, '#6DD4FF');
+            gradient.addColorStop(0.5, '#4A9FD8');
+            gradient.addColorStop(1, '#3B7EA8');
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#64C8FF';
+            
+            // Draw water droplet shape (Sui style)
+            ctx.beginPath();
+            ctx.moveTo(0, -size * 0.8);
+            ctx.bezierCurveTo(
+                size * 0.6, -size * 0.6,
+                size * 0.6, size * 0.3,
+                0, size * 0.9
+            );
+            ctx.bezierCurveTo(
+                -size * 0.6, size * 0.3,
+                -size * 0.6, -size * 0.6,
+                0, -size * 0.8
+            );
+            ctx.closePath();
+            ctx.fill();
+            
+            // White highlight on droplet
+            ctx.shadowBlur = 0;
+            const highlight = ctx.createRadialGradient(-size * 0.2, -size * 0.3, 0, -size * 0.2, -size * 0.3, size * 0.4);
+            highlight.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+            highlight.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = highlight;
+            ctx.beginPath();
+            ctx.arc(-size * 0.2, -size * 0.3, size * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Subtle outline
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -size * 0.8);
+            ctx.bezierCurveTo(
+                size * 0.6, -size * 0.6,
+                size * 0.6, size * 0.3,
+                0, size * 0.9
+            );
+            ctx.bezierCurveTo(
+                -size * 0.6, size * 0.3,
+                -size * 0.6, -size * 0.6,
+                0, -size * 0.8
+            );
+            ctx.closePath();
+            ctx.stroke();
+            
+            // Inner wave pattern (Sui signature)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.3, 0);
+            ctx.quadraticCurveTo(0, size * 0.15, size * 0.3, 0);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        // Initialize game
+        function initGame() {
+            gridWidth = Math.floor(canvas.width / GRID_SIZE);
+            gridHeight = Math.floor(canvas.height / GRID_SIZE);
+            
+            snake = [
+                { x: Math.floor(gridWidth / 2), y: Math.floor(gridHeight / 2) },
+                { x: Math.floor(gridWidth / 2) - 1, y: Math.floor(gridHeight / 2) },
+                { x: Math.floor(gridWidth / 2) - 2, y: Math.floor(gridHeight / 2) }
+            ];
+            
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            
+            spawnSuiToken();
+        }
+
+        // Spawn Sui token
+        function spawnSuiToken() {
+            do {
+                suiToken = {
+                    x: Math.floor(Math.random() * gridWidth),
+                    y: Math.floor(Math.random() * gridHeight)
+                };
+            } while (isOnSnake(suiToken));
+        }
+
+        // Check if position is on snake
+        function isOnSnake(pos) {
+            return snake.some(segment => segment.x === pos.x && segment.y === pos.y);
+        }
+
+        // Create particle effect
+        function createParticles(x, y, color) {
+            const px = x * GRID_SIZE + GRID_SIZE / 2;
+            const py = y * GRID_SIZE + GRID_SIZE / 2;
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: px,
+                    y: py,
+                    vx: Math.random() * 6 - 3,
+                    vy: Math.random() * 6 - 3,
+                    life: 40,
+                    color,
+                    size: Math.random() * 3 + 2
+                });
+            }
+        }
+
+        // Start game
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            gameRunning = true;
+            score = 0;
+            crystals = 0;
+            speed = baseSpeed;
+            initGame();
+            updateHUD();
+            lastTime = Date.now();
+            gameLoop();
+        }
+
+        // Restart game
+        function restartGame() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame();
+        }
+
+        // Update HUD
+        function updateHUD() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('crystals').textContent = crystals;
+            document.getElementById('length').textContent = snake.length;
+            
+            const speedReduction = baseSpeed - speed;
+            let speedText = 'Normal';
+            if (speedReduction >= 60) speedText = 'Ultra Fast';
+            else if (speedReduction >= 40) speedText = 'Very Fast';
+            else if (speedReduction >= 20) speedText = 'Fast';
+            else if (speedReduction >= 10) speedText = 'Medium';
+            
+            document.getElementById('speed').textContent = speedText;
+        }
+
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = `Final Score: ${score} | Length: ${snake.length}`;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            createParticles(snake[0].x, snake[0].y, '#ff4444');
+        }
+
+        // Update game
+        function update() {
+            direction = nextDirection;
+
+            const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+
+            if (head.x < 0 || head.x >= gridWidth || head.y < 0 || head.y >= gridHeight) {
+                gameOver();
+                return;
+            }
+
+            if (isOnSnake(head)) {
+                gameOver();
+                return;
+            }
+
+            snake.unshift(head);
+
+            if (head.x === suiToken.x && head.y === suiToken.y) {
+                score += 10;
+                crystals++;
+                createParticles(suiToken.x, suiToken.y, '#64C8FF');
+                spawnSuiToken();
+                
+                if (score % 30 === 0 && speed > 80) {
+                    speed = Math.max(80, speed - 10);
+                }
+                
+                updateHUD();
+            } else {
+                snake.pop();
+            }
+
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life--;
+                return p.life > 0;
+            });
+        }
+
+        // Draw game
+        function draw() {
+            ctx.fillStyle = 'rgba(10, 20, 50, 0.25)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw subtle grid
+            ctx.strokeStyle = 'rgba(100, 200, 255, 0.08)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= gridWidth; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * GRID_SIZE, 0);
+                ctx.lineTo(x * GRID_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= gridHeight; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * GRID_SIZE);
+                ctx.lineTo(canvas.width, y * GRID_SIZE);
+                ctx.stroke();
+            }
+
+            // Draw Sui token
+            drawSuiToken(
+                suiToken.x * GRID_SIZE + GRID_SIZE / 2,
+                suiToken.y * GRID_SIZE + GRID_SIZE / 2,
+                GRID_SIZE / 2 - 1
+            );
+
+            // Draw snake body
+            for (let i = snake.length - 1; i > 0; i--) {
+                const segment = snake[i];
+                const opacity = 1 - (i / snake.length) * 0.5;
+                const gradient = ctx.createRadialGradient(
+                    segment.x * GRID_SIZE + GRID_SIZE / 2,
+                    segment.y * GRID_SIZE + GRID_SIZE / 2,
+                    0,
+                    segment.x * GRID_SIZE + GRID_SIZE / 2,
+                    segment.y * GRID_SIZE + GRID_SIZE / 2,
+                    GRID_SIZE / 2
+                );
+                
+                gradient.addColorStop(0, `rgba(255, 215, 0, ${opacity})`);
+                gradient.addColorStop(1, `rgba(255, 165, 0, ${opacity * 0.7})`);
+                
+                ctx.fillStyle = gradient;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = 'rgba(255, 215, 0, 0.3)';
+                ctx.beginPath();
+                ctx.arc(
+                    segment.x * GRID_SIZE + GRID_SIZE / 2,
+                    segment.y * GRID_SIZE + GRID_SIZE / 2,
+                    GRID_SIZE / 2 - 2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            // Draw snake head with MMT logo
+            drawMMTSnakeHead(
+                snake[0].x * GRID_SIZE + GRID_SIZE / 2,
+                snake[0].y * GRID_SIZE + GRID_SIZE / 2,
+                GRID_SIZE - 2,
+                direction
+            );
+
+            // Draw particles
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 40;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            const now = Date.now();
+            if (now - lastTime >= speed) {
+                update();
+                lastTime = now;
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Input handling
+        document.addEventListener('keydown', e => {
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (direction.y === 0) nextDirection = { x: 0, y: -1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                    if (direction.y === 0) nextDirection = { x: 0, y: 1 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                    if (direction.x === 0) nextDirection = { x: -1, y: 0 };
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                    if (direction.x === 0) nextDirection = { x: 1, y: 0 };
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        // Initialize
+        initStars();
+        animateBackground();
+    </script>
+</body>
+</html>
